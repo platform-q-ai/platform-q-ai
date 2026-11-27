@@ -604,3 +604,19 @@ p { margin: 0; }
 .post-row h4 { font-family: var(--font-serif); font-weight: 600; font-size: 1.375rem; line-height: 1.25; }
 .post-row h4 a { text-decoration: none; }
 .post-row h4 a:hover { text-decoration: underline; text-decoration-color: var(--accent); }
+
+/* ---------- Model pages: one drawing per model, numbered findings with hover text ---------- */
+.model-figure { margin-block: 0 2rem; }
+.model-diagram { width: 100%; max-width: 760px; height: auto; color: var(--text); font-family: var(--font-sans); }
+.model-diagram .acc { fill: var(--accent); }
+.model-diagram .on-acc { fill: #fff; pointer-events: none; }
+.model-diagram .mark { cursor: help; outline: none; }
+.model-diagram .mark:focus-visible circle { stroke: var(--focus); stroke-width: 3; }
+.model-diagram .tip { opacity: 0; pointer-events: none; transition: opacity .12s; }
+.model-diagram .tip rect { fill: var(--surface); stroke: var(--accent); stroke-width: 1.5; }
+.model-diagram .tip text { fill: var(--text); }
+.model-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem 2.5rem; margin-block: 0 2.5rem; }
+.model-link-group h2 { font-size: 1.05rem; margin: 0 0 .5rem; }
+.model-link-group ul { margin: 0; padding-left: 1.1rem; }
+.model-link-group li { margin-block: .3rem; }
+.model-link-variant { color: var(--muted); font-size: .85em; }

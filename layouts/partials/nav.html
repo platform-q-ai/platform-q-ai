@@ -12,6 +12,8 @@
     ["tags" | _] -> "posts"
     ["categories" | _] -> "posts"
     ["pages", "about.html"] -> "about"
+    ["pages", "models.html"] -> "models"
+    ["pages", "model-" <> _] -> "models"
     ["pages", "recipes.html"] -> "recipes"
     ["pages", "experiments.html"] -> "experiments"
     ["pages", "code.html"] -> "code"
@@ -31,6 +33,7 @@
     <ul class="nav-links">
       <li><a href="<%= base %>/index.html"<%= nav_current.("home") %>>Home</a></li>
       <li><a href="<%= base %>/posts/index.html"<%= nav_current.("posts") %>>Posts</a></li>
+      <li><a href="<%= base %>/pages/models.html"<%= nav_current.("models") %>>Models</a></li>
       <li><a href="<%= base %>/pages/recipes.html"<%= nav_current.("recipes") %>>Recipes</a></li>
       <li><a href="<%= base %>/pages/experiments.html"<%= nav_current.("experiments") %>>Experiments</a></li>
       <li><a href="<%= base %>/pages/code.html"<%= nav_current.("code") %>>Code</a></li>
