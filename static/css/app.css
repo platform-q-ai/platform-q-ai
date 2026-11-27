@@ -620,3 +620,10 @@ p { margin: 0; }
 .model-link-group ul { margin: 0; padding-left: 1.1rem; }
 .model-link-group li { margin-block: .3rem; }
 .model-link-variant { color: var(--muted); font-size: .85em; }
+.model-diagram .s1 { stroke: #2a78d6; }
+.model-diagram .s2 { stroke: #1baf7a; }
+.model-diagram .col .ctip { opacity: 0; pointer-events: none; }
+.model-diagram .col:hover .ctip { opacity: 1; }
+.model-diagram .ctip rect { fill: var(--surface); stroke: var(--rule-strong); }
+.model-diagram .ctip text { fill: var(--text); }
+@media (prefers-color-scheme: dark) { .model-diagram .s1 { stroke: #3987e5; } .model-diagram .s2 { stroke: #199e70; } }
