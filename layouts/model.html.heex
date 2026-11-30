@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= @page.title %> - Platform Q</title>
+  <%= render_partial("head.html", assigns) %>
+</head>
+<body>
+  <%= render_partial("nav.html", assigns) %>
+  <%= render_partial("prose.html", assigns) %>
+  <%
+    fm = @page.frontmatter || %{}
+    model = fm["model"]
+    diagram = fm["diagram"] || ""
+    svg = if diagram != "", do: File.read!(Path.join("static", diagram)), else: ""
+    posts_collection = Map.get(@collections || %{}, "posts")
+    posts = if posts_collection, do: posts_collection.pages, else: []
+    related = fn section ->
+      posts
+      |> Enum.filter(fn p -> pfm = p.frontmatter || %{}; is_binary(model) and pfm["model"] == model and pfm["section"] == section end)
+      |> Enum.sort_by(&(&1.date), {:desc, DateTime})
+    end
+  %>
+  <main id="main">
+    <article class="page">
+      <header class="post-header wrap">
+        <p class="eyebrow eyebrow-accent"><a href="models.html">Models</a></p>
+        <h1><%= @page.title %></h1>
+        <%= if fm["subtitle"] do %><p class="lede"><%= fm["subtitle"] %></p><% end %>
+      </header>
+      <%= if svg != "" do %>
+        <figure class="model-figure wrap"><%= svg %></figure>
+      <% end %>
+      <div class="model-links wrap">
+        <%= for {section, label} <- [{"recipes", "Recipes"}, {"experiments", "Experiments"}] do %>
+          <section class="model-link-group">
+            <h2><%= label %></h2>
+            <%= if related.(section) == [] do %>
+              <p class="empty">None published yet.</p>
+            <% else %>
+              <ul>
+                <%= for post <- related.(section) do %>
+                  <li><a href="../<%= String.trim_leading(post.url || "", "/") %>"><%= post.title %></a><%= if (post.frontmatter || %{})["variant"] do %> <span class="model-link-variant"><%= post.frontmatter["variant"] %></span><% end %></li>
+                <% end %>
+              </ul>
+            <% end %>
+          </section>
+        <% end %>
+      </div>
+      <div class="prose wrap">
+        <%= prose_html %>
+      </div>
+    </article>
+  </main>
+  <%= render_partial("footer.html", assigns) %>
+</body>
+</html>
