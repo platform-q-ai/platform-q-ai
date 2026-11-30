@@ -16,6 +16,8 @@
     image = fm["image"] || ""
     image_src = if String.starts_with?(image, "/"), do: ".." <> image, else: image
     image_alt = fm["image_alt"] || ""
+    video = fm["video"] || ""
+    video_src = if String.starts_with?(video, "/"), do: ".." <> video, else: video
     words = @content |> String.replace(~r/<[^>]*>/, " ") |> String.split(~r/\s+/, trim: true) |> length()
     minutes = max(1, div(words + 219, 220))
   %>
@@ -34,10 +36,16 @@
         </p>
       </header>
 
-      <%= if image_src != "" do %>
+      <%= if video_src != "" do %>
         <figure class="post-figure wrap">
-          <img src="<%= image_src %>" alt="<%= image_alt %>" width="1200" height="<%= round(fm["image_height"] || 760) %>">
+          <video src="<%= video_src %>" poster="<%= image_src %>" aria-label="<%= image_alt %>" width="1200" height="<%= round(fm["image_height"] || 760) %>" autoplay muted loop playsinline></video>
         </figure>
+      <% else %>
+        <%= if image_src != "" do %>
+          <figure class="post-figure wrap">
+            <img src="<%= image_src %>" alt="<%= image_alt %>" width="1200" height="<%= round(fm["image_height"] || 760) %>">
+          </figure>
+        <% end %>
       <% end %>
 
       <div class="prose wrap">
