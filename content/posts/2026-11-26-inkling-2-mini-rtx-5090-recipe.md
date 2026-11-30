@@ -10,9 +10,10 @@ lab: "Thinking Machines"
 model: "Inkling 2 Mini"
 variant: "RTX 5090 · vLLM · FP8"
 intro: "A set of vLLM patches that optimises Inkling 2 Mini on one RTX 5090 for long-running agentic tasks and coding: 344k tokens of context, four coding agents at about 1,040 tok/s in total with 10k tokens of context each (about 800 at 90k), and one agent at about 505 tok/s."
-image_alt: "Bar chart of four concurrent agent streams on one RTX 5090: total throughput with all four decoding is about 1,040 tok/s at about 10k tokens of context per stream and about 800 at 90k."
-image_height: 610
-image: "/images/inkling-recipe.svg"
+image_alt: "Animated Recipe V2 results card for Inkling 2 Mini on one RTX 5090: about 1,040 tok/s total with four agents at 10k context each (about 800 at 90k), about 505 tok/s for one agent at 10k context, 426 tok/s single stream on code, 344k tokens max context, about 450 W and 65 °C."
+image_height: 675
+image: "/images/inkling-mini-5090-v2.png"
+video: "/images/inkling-mini-5090-v2.mp4"
 description: "vLLM patches that run Inkling 2 Mini on one RTX 5090 for agentic coding: 344k context, ~1,040 tok/s across four agents at 10k context, ~505 tok/s for one."
 author: "Platform Q.ai"
 ---

@@ -377,7 +377,10 @@ p { margin: 0; }
 @media (min-width: 1024px) { .post-header { padding-block: 4.5rem 2.5rem; } }
 
 .post-figure { margin-block: 0 2.5rem; }
-.post-figure img {
+.post-figure video { display: block; height: auto; }
+.feature-video { margin: 0 0 1.5rem; }
+.feature-video video { display: block; width: 100%; height: auto; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--surface); }
+.post-figure img, .post-figure video {
   width: 100%;
   max-width: 56rem;
   border: 1px solid var(--rule);
