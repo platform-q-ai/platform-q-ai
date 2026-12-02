@@ -10,9 +10,9 @@ lab: "Thinking Machines"
 model: "Inkling 2 Small"
 variant: "4× DGX Spark · gr8 · BF16"
 intro: "Lossless gr8 patches that turn four switchless-ring DGX Sparks into a full 1M-context BF16 reasoning server for Inkling 2 Small: 62 tok/s on code, 38 on prose, 85 on structured output, 96 on counting, and 1,256–1,398 tok/s prefill up to 128k — at 1.8 GHz locked (~28 W, 57 °C peak GPU)."
-image: "/images/inkling-small-4x-spark.svg"
-image_alt: "Results card for Inkling 2 Small on four switchless-ring DGX Sparks at 1.8 GHz locked with 1M BF16 context: code decode 19.2 to 62.2 tok/s, prose 11.3 to 38.2 tok/s, structured 85.0 tok/s, counting 96.3 tok/s, 32k prefill 1,398 tok/s, 128k prefill 1,256 tok/s, 1,048,576-token BF16 KV cache, zero precision loss, 57 °C and ~28 W peak GPU."
-image_height: 720
+image: "/images/inkling-small-4x-spark.png"
+image_alt: "Results card for Inkling 2 Small on four switchless-ring DGX Sparks at 1.8 GHz locked with 1M BF16 context: 62.2 tok/s code, 38.2 tok/s prose, 85.0 tok/s structured, 96.3 tok/s counting, 1,398 tok/s cold 32k prefill, 1,048,576-token exact BF16 KV cache, 0.0082 KL, 5/5 greedy parity, 57 °C and ~28 W peak GPU."
+image_height: 675
 description: "Lossless gr8 patches running Inkling 2 Small on four switchless-ring DGX Sparks with full 1M BF16 context: 62 tok/s code, 38 tok/s prose, 85 tok/s structured, 96 tok/s counting, and up to 1,398 tok/s prefill at 1.8 GHz (~28 W, 57 °C)."
 author: "Platform Q.ai"
 ---
