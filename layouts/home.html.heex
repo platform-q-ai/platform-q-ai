@@ -9,47 +9,113 @@
 <body>
   <%= render_partial("nav.html", assigns) %>
   <%
-    repo_url = "https://github.com/platform-q-ai/inkling-mini-5090"
+    mini_repo = "https://github.com/platform-q-ai/inkling-mini-5090"
+    small_repo = "https://github.com/platform-q-ai/inkling-small-4x-spark"
     posts_collection = Map.get(@collections || %{}, "posts")
     posts = if posts_collection, do: posts_collection.pages, else: []
     sorted_posts = Enum.sort_by(posts, &(&1.date), {:desc, DateTime})
-    recipe = Enum.find(posts, fn p -> String.contains?(p.url || "", "inkling-2-mini-rtx-5090-recipe") end)
-    recipe_href = if recipe, do: String.trim_leading(recipe.url, "/"), else: "posts/index.html"
+    mini_recipe = Enum.find(posts, fn p -> String.contains?(p.url || "", "inkling-2-mini-rtx-5090-recipe") end)
+    small_recipe = Enum.find(posts, fn p -> String.contains?(p.url || "", "inkling-2-small-4x-dgx-spark-recipe") end)
+    mini_href = if mini_recipe, do: String.trim_leading(mini_recipe.url, "/"), else: "pages/recipes.html"
+    small_href = if small_recipe, do: String.trim_leading(small_recipe.url, "/"), else: "pages/recipes.html"
+    exp_count = Enum.count(posts, fn p -> Map.get(p.frontmatter || %{}, "section") == "experiments" end)
+    total_posts = length(posts)
+    latest_lab =
+      sorted_posts
+      |> Enum.reject(fn p -> Map.get(p.frontmatter || %{}, "section") == "recipes" end)
+      |> Enum.take(3)
   %>
   <main id="main">
     <section class="hero wrap" aria-labelledby="hero-title">
       <p class="eyebrow">Platform Q · Open inference engineering</p>
       <h1 id="hero-title">Big models, small hardware, <span class="hero-em">measured honestly.</span></h1>
-      <p class="lede">Open inference engineering for the agentic era: what we built, what worked, and what didn't.</p>
+      <p class="lede">Open inference engineering for the agentic era: reproducible recipes, architecture studies, and lab notebooks on hardware you can buy.</p>
     </section>
 
-    <section class="feature wrap" aria-labelledby="feature-title">
-      <figure class="feature-video">
-        <video src="images/inkling-mini-5090-v2.mp4" poster="images/inkling-mini-5090-v2.png" width="1280" height="720" autoplay muted loop playsinline aria-label="Animated Recipe V2 results card for Inkling 2 Mini on one RTX 5090: about 1,040 tok/s total with four agents at 10k context each, about 505 tok/s for one agent at 10k context, 426 tok/s single stream on code, 344k tokens max context."></video>
-      </figure>
-      <div class="feature-card feature-card-text">
-        <div class="feature-text">
-          <p class="eyebrow eyebrow-accent">Open source · Apache-2.0</p>
-          <h2 id="feature-title">Inkling 2 Mini on one RTX 5090</h2>
-          <p>We've optimised Thinking Machines Lab's 26B looped mixture-of-experts model on a single consumer GPU for long-running agentic tasks and coding: a set of vLLM patches, with every result and how we measured it.</p>
-          <div class="actions">
-            <a class="button button-primary" href="<%= recipe_href %>">Read the recipe</a>
-            <a class="button" href="<%= repo_url %>" rel="noopener noreferrer">Code on GitHub<span aria-hidden="true">&nbsp;↗</span></a>
+    <section class="recipes-showcase wrap" aria-labelledby="recipes-title">
+      <div class="section-head">
+        <h2 id="recipes-title">Featured recipes</h2>
+        <a class="section-link" href="pages/recipes.html">All recipes <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="recipe-grid">
+        <article class="recipe-card">
+          <a class="recipe-media" href="<%= small_href %>">
+            <img src="images/inkling-small-4x-spark.png" width="1600" height="900" alt="Results card for Inkling 2 Small on four switchless-ring DGX Sparks at 1.8 GHz locked with 1M BF16 context: 62.2 tok/s code, 38.2 tok/s prose, 85.0 tok/s structured, 96.3 tok/s counting, 1,398 tok/s cold 32k prefill, 1,048,576-token exact BF16 KV cache, 57 °C and ~28 W peak GPU.">
+          </a>
+          <div class="recipe-body">
+            <p class="eyebrow eyebrow-accent">Open source · MIT · 4× DGX Spark</p>
+            <h3><a href="<%= small_href %>">Inkling 2 Small on four DGX Sparks</a></h3>
+            <p>Full 1M exact BF16 context on a switchless 200G RoCE ring: 62 tok/s on code, 1,398 tok/s prefill, zero precision loss, ~28 W and 57 °C peak GPU on top of <a href="https://github.com/kindlingai/gr8" rel="noopener noreferrer">gr8</a>.</p>
+            <div class="actions">
+              <a class="button button-primary" href="<%= small_href %>">Read the recipe</a>
+              <a class="button" href="<%= small_repo %>" rel="noopener noreferrer">Code on GitHub<span aria-hidden="true">&nbsp;↗</span></a>
+            </div>
           </div>
-        </div>
+        </article>
+
+        <article class="recipe-card">
+          <a class="recipe-media" href="<%= mini_href %>">
+            <video src="images/inkling-mini-5090-v2.mp4" poster="images/inkling-mini-5090-v2.png" width="1280" height="720" autoplay muted loop playsinline aria-label="Animated Recipe V2 results card for Inkling 2 Mini on one RTX 5090: about 1,040 tok/s total with four agents at 10k context each, about 505 tok/s for one agent at 10k context, 426 tok/s single stream on code, 344k tokens max context."></video>
+          </a>
+          <div class="recipe-body">
+            <p class="eyebrow eyebrow-accent">Open source · Apache-2.0 · RTX 5090</p>
+            <h3><a href="<%= mini_href %>">Inkling 2 Mini on one RTX 5090</a></h3>
+            <p>Thinking Machines Lab's 26B looped MoE on a single consumer GPU: ~1,040 tok/s across four agents (~505 for one) and 344k context via vLLM patches.</p>
+            <div class="actions">
+              <a class="button button-primary" href="<%= mini_href %>">Read the recipe</a>
+              <a class="button" href="<%= mini_repo %>" rel="noopener noreferrer">Code on GitHub<span aria-hidden="true">&nbsp;↗</span></a>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="signpost wrap" aria-labelledby="explore-title">
+      <div class="section-head">
+        <h2 id="explore-title">Explore Platform Q</h2>
+        <a class="section-link" href="pages/about.html">About us <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="signpost-grid">
+        <a class="signpost-card" href="pages/models.html">
+          <p class="eyebrow">Architecture</p>
+          <h3>Models</h3>
+          <p>How each model we work with actually works: lab architecture drawings paired with what our swap and lens experiments have confirmed.</p>
+          <span class="signpost-cta">Explore models <span aria-hidden="true">→</span></span>
+        </a>
+
+        <a class="signpost-card" href="pages/experiments.html">
+          <p class="eyebrow">Lab notebooks · <%= exp_count %> published</p>
+          <h3>Experiments</h3>
+          <p>Living notebooks of what we asked, expected, and measured — with claims marked supported, refuted, or withdrawn as evidence comes in.</p>
+          <span class="signpost-cta">Browse experiments <span aria-hidden="true">→</span></span>
+        </a>
+
+        <a class="signpost-card" href="pages/code.html">
+          <p class="eyebrow">Open source · 2 repositories</p>
+          <h3>Code</h3>
+          <p>Reproducible patch series, custom CUDA and Triton kernels, Docker Compose setups, and verification scripts published on GitHub.</p>
+          <span class="signpost-cta">View repositories <span aria-hidden="true">→</span></span>
+        </a>
+
+        <a class="signpost-card" href="posts/index.html">
+          <p class="eyebrow">Archive · <%= total_posts %> posts</p>
+          <h3>Posts</h3>
+          <p>Every recipe, engineering deep-dive, and lab notebook published on Platform Q in chronological order, filterable by tag.</p>
+          <span class="signpost-cta">Read all posts <span aria-hidden="true">→</span></span>
+        </a>
       </div>
     </section>
 
     <section class="writing wrap" aria-labelledby="writing-title">
       <div class="section-head">
-        <h2 id="writing-title">Writing</h2>
+        <h2 id="writing-title">Latest from the lab</h2>
         <a class="section-link" href="posts/index.html">All posts <span aria-hidden="true">→</span></a>
       </div>
-      <%= if sorted_posts == [] do %>
+      <%= if latest_lab == [] do %>
         <p class="empty">No posts yet.</p>
       <% else %>
         <ol class="post-list">
-          <%= for post <- sorted_posts do %>
+          <%= for post <- latest_lab do %>
             <%
               href = String.trim_leading(post.url || "", "/")
               fm = post.frontmatter || %{}

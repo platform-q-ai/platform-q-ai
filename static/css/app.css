@@ -313,7 +313,110 @@ p { margin: 0; }
 }
 
 /* ---------- Home: writing ---------- */
-.writing { padding-block: 4rem 2rem; }
+.writing { padding-block: 3.5rem 2.5rem; }
+
+/* ---------- Home: featured recipes showcase ---------- */
+.recipes-showcase { padding-block: 0.5rem 1rem; }
+.recipe-grid {
+  display: grid;
+  gap: 1.5rem;
+  margin-top: 1.5rem;
+}
+.recipe-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-top: 3px solid var(--accent);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.recipe-media {
+  display: block;
+  background: #0f1113;
+  border-bottom: 1px solid var(--rule);
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+}
+.recipe-media img,
+.recipe-media video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.recipe-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  padding: 1.25rem 1.25rem 1.5rem;
+}
+.recipe-body h3 {
+  margin-top: 0.625rem;
+  font-size: clamp(1.25rem, 2.5vw, 1.5rem);
+  line-height: 1.2;
+}
+.recipe-body h3 a { text-decoration: none; }
+.recipe-body h3 a:hover { text-decoration: underline; text-decoration-color: var(--accent); }
+.recipe-body p:not(.eyebrow) {
+  margin-top: 0.75rem;
+  color: var(--text-2);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+.recipe-body .actions { margin-top: auto; padding-top: 1.25rem; }
+@media (min-width: 900px) {
+  .recipe-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.75rem; }
+  .recipe-body { padding: 1.5rem 1.75rem 1.75rem; }
+}
+
+/* ---------- Home: site signpost directory ---------- */
+.signpost { padding-block: 3.5rem 0.5rem; }
+.signpost-grid {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+.signpost-card {
+  display: flex;
+  flex-direction: column;
+  padding: 1.25rem 1.375rem;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  text-decoration: none;
+  color: var(--text);
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+.signpost-card:hover {
+  border-color: var(--rule-strong);
+  background: var(--surface-2);
+}
+.signpost-card h3 {
+  margin-top: 0.5rem;
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: 1.375rem;
+  line-height: 1.25;
+}
+.signpost-card p:not(.eyebrow) {
+  margin-top: 0.5rem;
+  color: var(--text-2);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+.signpost-cta {
+  margin-top: auto;
+  padding-top: 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--accent-text);
+}
+.signpost-card:hover .signpost-cta { text-decoration: underline; }
+@media (min-width: 768px) {
+  .signpost-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+  .signpost-card { padding: 1.5rem 1.75rem; }
+}
 .section-head {
   display: flex;
   align-items: baseline;
