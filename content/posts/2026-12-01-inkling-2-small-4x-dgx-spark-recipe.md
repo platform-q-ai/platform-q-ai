@@ -9,47 +9,51 @@ section: recipes
 lab: "Thinking Machines"
 model: "Inkling 2 Small"
 variant: "4× DGX Spark · gr8 · BF16"
-intro: "Lossless gr8 patches that turn four switchless-ring DGX Sparks into a 524k-context BF16 reasoning server for Inkling 2 Small: 61 tok/s on code, 37 on prose, 85 on structured output, 96 on counting, and 1,284–1,405 tok/s prefill up to 128k — at 1.8 GHz locked (~27 W, 59 °C peak GPU)."
+intro: "Lossless gr8 patches that turn four switchless-ring DGX Sparks into a full 1M-context BF16 reasoning server for Inkling 2 Small: 62 tok/s on code, 38 on prose, 85 on structured output, 96 on counting, and 1,256–1,398 tok/s prefill up to 128k — at 1.8 GHz locked (~28 W, 57 °C peak GPU)."
 image: "/images/inkling-small-4x-spark.svg"
-image_alt: "Results card for Inkling 2 Small on four switchless-ring DGX Sparks at 1.8 GHz locked: code decode 19.2 to 61.2 tok/s, prose 11.3 to 37.3 tok/s, structured 84.6 tok/s, counting 96.2 tok/s, 32k prefill 1,405 tok/s, 128k prefill 1,284 tok/s, 524k BF16 context, zero precision loss, 59 °C and ~27 W peak GPU."
+image_alt: "Results card for Inkling 2 Small on four switchless-ring DGX Sparks at 1.8 GHz locked with 1M BF16 context: code decode 19.2 to 62.2 tok/s, prose 11.3 to 38.2 tok/s, structured 85.0 tok/s, counting 96.3 tok/s, 32k prefill 1,398 tok/s, 128k prefill 1,256 tok/s, 1,048,576-token BF16 KV cache, zero precision loss, 57 °C and ~28 W peak GPU."
 image_height: 720
-description: "Lossless gr8 patches running Inkling 2 Small on four switchless-ring DGX Sparks with 524k BF16 context: 61 tok/s code, 37 tok/s prose, 85 tok/s structured, 96 tok/s counting, and up to 1,405 tok/s prefill at 1.8 GHz (~27 W, 59 °C)."
+description: "Lossless gr8 patches running Inkling 2 Small on four switchless-ring DGX Sparks with full 1M BF16 context: 62 tok/s code, 38 tok/s prose, 85 tok/s structured, 96 tok/s counting, and up to 1,398 tok/s prefill at 1.8 GHz (~28 W, 57 °C)."
 author: "Platform Q.ai"
 ---
 
 [Inkling 2 Small](https://huggingface.co/thinkingmachines/Inkling-2-Small) is Thinking Machines Lab's 48-layer sparse mixture-of-experts reasoning model: 384 routed experts with 8 active per token, `hidden_size = 4,608`, hybrid sliding-window (`1,024`) and full-attention layers (`48` Q heads / `8` KV heads, GQA 6), a 23-layer vision tower, a built-in 5-layer speculative MTP drafter proposing up to 7 tokens, and a 1M-token trained context window.
 
-Our goal was specific: build a **cool-running, zero-precision-loss single-stream reasoning orchestrator** with **500k+ tokens of full-precision BF16 context** on four NVIDIA DGX Sparks (GB10, 128 GB unified LPDDR5X each) wired in a switchless 200G RoCE ring — designed to hold large repositories and long reasoning chains while farming out execution work to [Inkling 2 Mini on one RTX 5090](2026-11-26-inkling-2-mini-rtx-5090-recipe.html) (~505 tok/s single stream).
+Our goal was specific: build a **cool-running, zero-precision-loss single-stream reasoning orchestrator** with the model's **full 1M-token (`1,048,576`) exact BF16 context window** on four NVIDIA DGX Sparks (GB10, 128 GB unified LPDDR5X each) wired in a switchless 200G RoCE ring — designed to hold entire repositories and long reasoning chains while farming out execution work to [Inkling 2 Mini on one RTX 5090](2026-11-26-inkling-2-mini-rtx-5090-recipe.html) (~505 tok/s single stream).
 
-Starting from [kindlingai/gr8](https://github.com/kindlingai/gr8) (`dcdf683` with `--ring` support), thirteen measured iterations on top of `gr8 v1.8.0` took single-stream decode up **3.2–3.3×** and 128k prefill up **11.8×** — without quantising a single trunk weight, KV cache entry, prefill attention op, or cross-rank reduction, and without lifting our conservative `1.8 GHz` GPU/CPU clock caps.
+Starting from [kindlingai/gr8](https://github.com/kindlingai/gr8) (`dcdf683` with `--ring` support), thirteen measured iterations on top of `gr8 v1.8.0` took single-stream decode up **3.2–3.4×** and 128k prefill up **11.5×** — without quantising a single trunk weight, KV cache entry, prefill attention op, or cross-rank reduction, and without lifting our conservative `1.8 GHz` GPU/CPU clock caps.
 
 The result is a numbered series of patches, build script and Docker Compose setup, open source under the MIT licence: **[github.com/platform-q-ai/inkling-small-4x-spark](https://github.com/platform-q-ai/inkling-small-4x-spark)**.
 
 ## Results
 
-Measured on four DGX Sparks wired in a switchless 200G RoCE ring (`SHAPE=ring`), with native weights, BF16 KV cache (`524,288`-token single-stream context), BF16 prefill attention, and the built-in 5-layer MTP drafter (`MTP=7`, `GR8_S2_ADAPT=1`). All figures below are from `gr8bench` at temperature 0 (`reasoning_effort` low, 4 runs per decode workload, cold salted prompts for prefill) with GPU and CPU clocks capped at `1.8 GHz`.
+Measured on four DGX Sparks wired in a switchless 200G RoCE ring (`SHAPE=ring`), with native weights, **full 1M (`1,048,576`) single-stream BF16 KV cache**, BF16 prefill attention, and the built-in 5-layer MTP drafter (`MTP=7`, `GR8_S2_ADAPT=1`). All figures below are from `gr8bench` at temperature 0 (`reasoning_effort` low, 4 runs per decode workload, cold salted prompts for prefill) with GPU and CPU clocks capped at `1.8 GHz`.
 
 ### Single-stream decode
 
-<div class="table-wrap"><table><thead><tr><th>workload (4 runs each)</th><th>baseline (iter 0)</th><th>iter 13c (1.8 GHz)</th><th>speedup</th><th>accept / tok per step</th></tr></thead><tbody><tr><td>Code</td><td>19.2 tok/s</td><td><b>60.9–61.2 tok/s</b></td><td><b>3.19×</b></td><td>0.74 · 4.67 tok/step</td></tr><tr><td>Prose</td><td>11.3 tok/s</td><td><b>37.3 tok/s</b></td><td><b>3.30×</b></td><td>0.39 · 2.33 tok/step</td></tr><tr><td>Structured</td><td>~26 tok/s</td><td><b>84.6 tok/s</b></td><td><b>~3.25×</b></td><td>0.85 · 5.64 tok/step</td></tr><tr><td>Counting</td><td>~31 tok/s</td><td><b>96.2 tok/s</b></td><td><b>~3.10×</b></td><td>0.91 · 6.56 tok/step</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>workload (4 runs each)</th><th>baseline (iter 0)</th><th>patched (1M BF16, 1.8 GHz)</th><th>speedup</th><th>accept / tok per step</th></tr></thead><tbody><tr><td>Code</td><td>19.2 tok/s</td><td><b>62.2 tok/s</b></td><td><b>3.24×</b></td><td>0.74 · 4.67 tok/step</td></tr><tr><td>Prose</td><td>11.3 tok/s</td><td><b>38.2 tok/s</b></td><td><b>3.38×</b></td><td>0.39 · 2.33 tok/step</td></tr><tr><td>Structured</td><td>~26 tok/s</td><td><b>85.0 tok/s</b></td><td><b>~3.27×</b></td><td>0.85 · 5.64 tok/step</td></tr><tr><td>Counting</td><td>~31 tok/s</td><td><b>96.3 tok/s</b></td><td><b>~3.11×</b></td><td>0.91 · 6.56 tok/step</td></tr></tbody></table></div>
 
-Step times at `1.8 GHz` sit at **61.9 ms/step** on prose, **67.0 ms/step** on structured output, **68.6 ms/step** on counting, and **70.8 ms/step** on code.
+Step times at `1.8 GHz` sit at **60.5 ms/step** on prose, **66.6 ms/step** on structured output, **68.5 ms/step** on counting, and **69.7 ms/step** on code.
 
 ### Long-context prefill and post-prefill decode
 
 Each prompt is cold and uniquely salted (no prefix cache hit on the first pass), followed by a decode phase and a warm prefix-cached check.
 
-<div class="table-wrap"><table><thead><tr><th>prompt length</th><th>baseline prefill</th><th>iter 13c prefill (TTFT)</th><th>speedup</th><th>decode after prefill</th></tr></thead><tbody><tr><td>8k tokens</td><td>197 tok/s (~41 s)</td><td><b>1,292–1,331 tok/s</b> (6.1–6.4 s)</td><td><b>6.76×</b></td><td><b>38.7 tok/s</b></td></tr><tr><td>32k tokens</td><td>185 tok/s (~177 s)</td><td><b>1,405 tok/s</b> (23.3 s)</td><td><b>7.60×</b></td><td><b>36.2 tok/s</b></td></tr><tr><td>128k tokens</td><td>~109 tok/s (~1,200 s)</td><td><b>1,284 tok/s</b> (102.1 s)</td><td><b>11.78×</b></td><td><b>28.0–29.6 tok/s</b></td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>prompt length</th><th>baseline prefill</th><th>patched prefill (TTFT)</th><th>speedup</th><th>decode after prefill</th></tr></thead><tbody><tr><td>8k tokens</td><td>197 tok/s (~41 s)</td><td><b>1,336 tok/s</b> (6.10 s)</td><td><b>6.78×</b></td><td><b>35.7 tok/s</b></td></tr><tr><td>32k tokens</td><td>185 tok/s (~177 s)</td><td><b>1,398 tok/s</b> (23.41 s)</td><td><b>7.56×</b></td><td><b>33.4 tok/s</b></td></tr><tr><td>128k tokens</td><td>~109 tok/s (~1,200 s)</td><td><b>1,256 tok/s</b> (104.31 s)</td><td><b>11.52×</b></td><td><b>26.8 tok/s</b></td></tr></tbody></table></div>
 
-With `SESS=1, CAP=524288`, the server exposes a **524,274-token BF16 context window** with **6.5–6.8 GiB** of unified memory still free on every Spark. Warm prefix-cached TTFT is **0.46 s** at 8k and **0.51 s** at 32k.
+### Why full 1M BF16 context fits on four 128 GB Sparks
+
+Only **9 layers** use global attention (**8** in the 48-layer trunk: layers `5, 11, 17, 23, 29, 35, 41, 47`, plus **1** in the 5-layer MTP drafter: layer `2`); the other 44 layers use fixed `1,024`-token sliding windows. At `TP=4` (`2` KV heads per rank, `head_dim = 128`), all 9 global layers combined cost `9 KiB / token` per Spark — **`9.00 GiB`** for the entire **`1,048,576`-token BF16 KV cache**.
+
+With `SESS=1, CAP=1048576, --prefill 4096`, the server exposes `max_model_len: 1,048,562`, boots in **72 s** with **2.6–3.1 GiB** free RAM per Spark, and retains **1.3–2.1 GiB** free after full CUDA graph capture and 128k prefill with **zero OOM warnings**. Warm prefix-cached TTFT is **0.37 s** at 8k and **0.56 s** at 32k. (If you prefer more OS headroom, setting `CAP=524288` leaves **6.5–6.8 GiB** free per Spark.)
 
 ### Thermals, power, and why we kept the 1.8 GHz cap
 
 We monitored four sensor groups across all four Sparks (`GPU`, `ACPI max`, `mlx5` NIC ASIC, and `NVMe`) during every benchmark, and ran an uncapped GPU clock test (`2,405–3,003 MHz`) on iteration 9 to measure the real trade-off.
 
-<div class="table-wrap"><table><thead><tr><th>clock policy</th><th>code / prose</th><th>32k / 128k prefill</th><th>peak GPU temp</th><th>peak ACPI temp</th><th>peak GPU power</th></tr></thead><tbody><tr><td><b>1.8 GHz cap (iter 13c, default)</b></td><td><b>60.9–61.2 / 37.3 tok/s</b></td><td><b>1,405 / 1,284 tok/s</b></td><td><b>53–59 °C</b></td><td><b>60–71 °C</b></td><td><b>~25–27 W</b> (16 W dec)</td></tr><tr><td>Uncapped GPU 2.4–3.0 GHz (iter 9)</td><td>60.9 / 37.1 tok/s</td><td>1,453 / 1,356 tok/s</td><td>76 °C</td><td>80 °C</td><td>~61 W</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>clock policy</th><th>code / prose</th><th>32k / 128k prefill</th><th>peak GPU temp</th><th>peak ACPI temp</th><th>peak GPU power</th></tr></thead><tbody><tr><td><b>1.8 GHz cap (1M BF16, default)</b></td><td><b>62.2 / 38.2 tok/s</b></td><td><b>1,398 / 1,256 tok/s</b></td><td><b>52–57 °C</b></td><td><b>59–71 °C</b></td><td><b>~25–28 W</b> (16 W dec)</td></tr><tr><td>Uncapped GPU 2.4–3.0 GHz (iter 9)</td><td>60.9 / 37.1 tok/s</td><td>1,453 / 1,356 tok/s</td><td>76 °C</td><td>80 °C</td><td>~61 W</td></tr></tbody></table></div>
 
-Decode on GB10 is overwhelmingly LPDDR5X-bandwidth-bound, not compute-bound: lifting the GPU cap more than doubled power draw (`~26 W → ~61 W`) and added `+20 °C` to GPU temperature for only ~2.5% faster decode. Our software wins in iterations 11–13c actually **beat uncapped iteration 9 on every decode workload while staying at 1.8 GHz, ~27 W peak, and 59 °C**.
+Decode on GB10 is overwhelmingly LPDDR5X-bandwidth-bound, not compute-bound: lifting the GPU cap more than doubled power draw (`~26 W → ~61 W`) and added `+20 °C` to GPU temperature for only ~2.5% faster decode. Our software wins in iterations 11–13c **beat uncapped iteration 9 on every decode workload while running full 1M BF16 context at 1.8 GHz, ~28 W peak, and 57 °C**.
 
 ### Accuracy (zero precision loss)
 
@@ -71,7 +75,7 @@ All changes live on our `rsi/ink2-v1.8-ring` branch on top of `kindlingai/gr8` `
 - **Calibrated adaptive speculation (iter 8).** Enabled `GR8_S2_ADAPT=1` with a cost curve measured directly on our 4× Spark cluster (`GR8_INK2_S2_COST=35.5,5.13,6.5,1.0,0.0,0.0`), boosting prose `30.8 → 35.4 tok/s`.
 - **Balanced 2×/2× bidirectional TP=4 ring relay + 90 KiB `attn_res_fast` (iter 9).** Even ranks relay CW (`Port 0 → 1`) and odd ranks relay CCW (`Port 1 → 0`), balancing all 8 directed RoCE links from `3×/1×` to exact `2×/2×` (**1.5×** effective ring bandwidth). Raised `k_ink2_attn_res_fast` dynamic SMEM cap to `90,112 B` for layers 36–47 (`D = 8, 9`) and skipped redundant Split-K reductions on fused QKV (`tiles >= 192`). Code decode jumped `53.9 → 59.4 tok/s`.
 - **TP=4 CUDA graphs + device greedy trunk argmax + fused router Split-K reduce-pick (iter 11).** Lifted `gr8`'s `TP=1`-only CUDA graph gate using a device-resident fabric step counter and parity-keyed graph cache, and added device-side greedy trunk argmax (16-byte RDMA exchange, zero host sync). Code jumped to `61.2 tok/s`, counting to `95.1 tok/s`.
-- **Single-stream `SESS=1, CAP=524288, --prefill 4096` (iter 12).** Dedicated the pool to one 524k stream, freeing `+3.5 GiB` RAM/Spark and lifting 8k/32k/128k prefill to `1,331 / 1,405 / 1,284 tok/s`.
+- **Single-stream `SESS=1, CAP=1048576, --prefill 4096` (iter 12–13c).** Dedicated the entire KV pool to one full 1M BF16 stream (`1,048,562` tokens, `2.6–3.1 GiB` free at boot, `1.3–2.1 GiB` free post-benchmark with zero OOMs) and raised prefill chunk size to `4,096` (`8k: 1,336`, `32k: 1,398`, `128k: 1,256 tok/s`).
 - **2-bit block-32 proxy screen + exact native BF16 top-128 rescore for greedy trunk `lm_head` (iter 13c).** Inspired by [Basalt](https://github.com/jesdga95/basalt)'s `head_proxy.cuh`: screens each rank's `50,304` vocab rows with a `69.1 MiB` 2-bit proxy (chunked at `MAX_M = 4` to stay at 2 CTAs/SM with zero register spills), selects top-128 candidates via deterministic 2048-bin histogram, and rescores all 128 in **100% exact native BF16** directly into `f.send`. Microbenchmarked **2.5×–4.8× faster** (`2.56–4.02 ms → 0.53–1.42 ms`) with 5/5 exact greedy parity; requests asking for `logprobs` or `temp > 0` bypass cleanly to full-vocab BF16.
 
 ### What didn't make the cut (and why)
@@ -109,7 +113,7 @@ LOCAL_BIN_DIR=./out
 PEERS=10.1.0.1,10.1.0.2,10.1.0.3,10.1.0.4
 SHAPE=ring
 MTP=7
-CAP=524288
+CAP=1048576
 SESS=1
 REUSE=1
 GR8_IMAGE=ghcr.io/kindlingai/gr8:v1.8.0
@@ -117,11 +121,11 @@ EXTRA_ARGS=--prefill 4096
 EXTRA_ENV=GR8_INK2_VISION=1 GR8_INK2_CUBLAS_PREFILL=1 GR8_INK2_TC_PREFILL_ATTN=1 GR8_INK2_PF_ATTN_V2=1 GR8_INK2_PF_ATTN_FP8=0 GR8_INK2_KV_FMT=bf16 GR8_INK2_DEC_GRP_TC=1 GR8_INK2_LOCAL_GRP=1 GR8_INK2_GPU_HEAD_PACK=1 GR8_S2_ADAPT=1 GR8_INK2_S2_COST=35.5,5.13,6.5,1.0,0.0,0.0
 ```
 
-Start all four nodes (`docker compose up -d`). The cluster boots in ~72 s and serves an OpenAI-compatible endpoint at `http://<head-ip>:8100/v1`, model `inkling-2-small` (`max_model_len: 524,274`). You can check 5/5 greedy parity against full-vocab BF16 with `python3 scripts/verify_greedy_parity.py --url http://<head-ip>:8100/v1`.
+Start all four nodes (`docker compose up -d`). The cluster boots in ~72 s and serves an OpenAI-compatible endpoint at `http://<head-ip>:8100/v1`, model `inkling-2-small` (`max_model_len: 1,048,562`). You can check 5/5 greedy parity against full-vocab BF16 with `python3 scripts/verify_greedy_parity.py --url http://<head-ip>:8100/v1`.
 
 ## Pairing with Inkling 2 Mini on RTX 5090
 
-In practice, this 4× Spark cluster acts as the **orchestrator** (long-context planning, architecture review, multi-file debugging across up to 524k tokens in full BF16) while farming out fast inner-loop edits, tests, and tool execution to [Inkling 2 Mini on a single RTX 5090](2026-11-26-inkling-2-mini-rtx-5090-recipe.html) (~505 tok/s single stream, ~1,040 tok/s across four agents).
+In practice, this 4× Spark cluster acts as the **orchestrator** (long-context planning, architecture review, multi-file debugging across up to **1M tokens** in full BF16) while farming out fast inner-loop edits, tests, and tool execution to [Inkling 2 Mini on a single RTX 5090](2026-11-26-inkling-2-mini-rtx-5090-recipe.html) (~505 tok/s single stream, ~1,040 tok/s across four agents).
 
 ## Credits
 
