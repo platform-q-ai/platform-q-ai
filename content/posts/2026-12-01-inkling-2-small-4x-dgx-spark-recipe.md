@@ -21,13 +21,13 @@ author: "Platform Q.ai"
 
 Our goal was specific: build a **cool-running, zero-precision-loss single-stream reasoning orchestrator** with the model's **full 1M-token (`1,048,576`) exact BF16 context window** on four NVIDIA DGX Sparks (GB10, 128 GB unified LPDDR5X each) wired in a switchless 200G RoCE ring — designed to hold entire repositories and long reasoning chains while farming out execution work to [Inkling 2 Mini on one RTX 5090](2026-11-26-inkling-2-mini-rtx-5090-recipe.html) (~505 tok/s single stream).
 
-Starting from [kindlingai/gr8](https://github.com/kindlingai/gr8) (`dcdf683` with `--ring` support), thirteen measured iterations on top of `gr8 v1.8.0` took single-stream decode up **3.2–3.4×** and 128k prefill up **11.5×** — without quantising a single trunk weight, KV cache entry, prefill attention op, or cross-rank reduction, and without lifting our conservative `1.8 GHz` GPU/CPU clock caps.
+Starting from [kindlingai/gr8](https://github.com/kindlingai/gr8) (`dcdf683` with `--ring` support), thirteen measured iterations on top of [gr8](https://github.com/kindlingai/gr8) `v1.8.0` took single-stream decode up **3.2–3.4×** and 128k prefill up **11.5×** — without quantising a single trunk weight, KV cache entry, prefill attention op, or cross-rank reduction, and without lifting our conservative `1.8 GHz` GPU/CPU clock caps.
 
 The result is a numbered series of patches, build script and Docker Compose setup, open source under the MIT licence: **[github.com/platform-q-ai/inkling-small-4x-spark](https://github.com/platform-q-ai/inkling-small-4x-spark)**.
 
 ## Results
 
-Measured on four DGX Sparks wired in a switchless 200G RoCE ring (`SHAPE=ring`), with native weights, **full 1M (`1,048,576`) single-stream BF16 KV cache**, BF16 prefill attention, and the built-in 5-layer MTP drafter (`MTP=7`, `GR8_S2_ADAPT=1`). All figures below are from `gr8bench` at temperature 0 (`reasoning_effort` low, 4 runs per decode workload, cold salted prompts for prefill) with GPU and CPU clocks capped at `1.8 GHz`.
+Measured on four DGX Sparks wired in a switchless 200G RoCE ring (`SHAPE=ring`), with native weights, **full 1M (`1,048,576`) single-stream BF16 KV cache**, BF16 prefill attention, and the built-in 5-layer MTP drafter (`MTP=7`, `GR8_S2_ADAPT=1`). All figures below are from [gr8](https://github.com/kindlingai/gr8)'s `gr8bench` at temperature 0 (`reasoning_effort` low, 4 runs per decode workload, cold salted prompts for prefill) with GPU and CPU clocks capped at `1.8 GHz`.
 
 ### Single-stream decode
 
@@ -59,22 +59,22 @@ Decode on GB10 is overwhelmingly LPDDR5X-bandwidth-bound, not compute-bound: lif
 
 Every accepted iteration had to pass two gates:
 
-1. **`gr8` official 16-sequence top-20 KL check (`kl.compare`, 4,096 positions):** `mean KL = 0.008189377`, `p95 = 0.0378`, `top-1 diff = 2.78%` — bit-for-bit identical from iteration 9 through iteration 13c.
+1. **[gr8](https://github.com/kindlingai/gr8) official 16-sequence top-20 KL check (`kl.compare`, 4,096 positions):** `mean KL = 0.008189377`, `p95 = 0.0378`, `top-1 diff = 2.78%` — bit-for-bit identical from iteration 9 through iteration 13c.
 2. **Head parity check (`head2` greedy vs. full-vocab BF16):** Across five diverse 128-token prompts (code, prose, counting, JSON, derivation), comparing the 2-bit-screened exact-BF16-rescored head (`logprobs=false`) against full-vocab BF16 (`logprobs=true`) matched **5/5 replies character-for-character (640/640 tokens)**.
 
 ## What changed
 
-All changes live on our `rsi/ink2-v1.8-ring` branch on top of `kindlingai/gr8` `v1.8.0` (commits `3aa85c7` through `4c1b2bc`):
+All changes live in our numbered patch series on top of [kindlingai/gr8](https://github.com/kindlingai/gr8) `v1.8.0` (`f23ab48`):
 
-- **Forward-ported `--ring` to `gr8 v1.8.0` (iter 1).** Brought switchless 4-node RoCE ring support onto `v1.8.0` and switched the KV layout to `CAP=524288` BF16.
+- **Forward-ported `--ring` to [gr8](https://github.com/kindlingai/gr8) `v1.8.0` (iter 1).** Brought switchless 4-node RoCE ring support onto `v1.8.0` and switched the KV layout to `CAP=524288` BF16.
 - **8× MoE RDMA cut + fused rank-order all-reduce sum (iter 2).** Combined each rank's top-8 routed expert outputs locally in FP32 (`k_combine_f32`) before the ring all-reduce, cutting MoE network traffic 8×, and fused rank-order FP32 summation directly to BF16 (`k_ink2_ar_sum_bf16`). Prefill jumped 2× immediately (`294 → 599 tok/s`).
-- **Warp-parallel router & plan for `NE = 384` (iter 3).** `gr8`'s fast warp router and single-block expert planner were gated at `NE <= 256`; Inkling 2 Small has `384` experts, so it fell back to a slow path (`42.9 ms` per `M=8` step). Extending `k_pick_warp` and `k_plan_fast_512` to `NE <= 512` cut router time to `1.27 ms` and jumped code decode `33.5 → 48.2 tok/s`.
+- **Warp-parallel router & plan for `NE = 384` (iter 3).** [gr8](https://github.com/kindlingai/gr8)'s fast warp router and single-block expert planner were gated at `NE <= 256`; Inkling 2 Small has `384` experts, so it fell back to a slow path (`42.9 ms` per `M=8` step). Extending `k_pick_warp` and `k_plan_fast_512` to `NE <= 512` cut router time to `1.27 ms` and jumped code decode `33.5 → 48.2 tok/s`.
 - **Prefill chunking + `NT=8` MoE prefill + zero-copy RDMA (iters 4–5).** Raised prefill chunk size to `2,048` (later `4,096`), added zero-spill `NT=8` MoE prefill tiles with dead-column skip, and wrote attention/MoE partials directly into the RDMA send slot.
 - **`GQA = 6` grouped FlashDecode TC + TP=4 INT8 MTP body & device argmax (iter 6).** Extended grouped FlashDecode Tensor Core attention (`16-bit hi+lo` exact BF16 `P@V`) and grouped MTP attention to `GQA = 6` (`24×` fewer KV reads, jumping 128k post-prefill decode from `12.2 → 28.4 tok/s`), enabled TP=4 INT8 quantization on the 5-layer MTP drafter body, and moved MTP greedy argmax to a 16-byte device-side RDMA exchange.
 - **Bit-exact flat FP32 Reduce-Scatter + BF16 All-Gather prefill fabric + `GQA = 6` `PF_ATTN_V2` (iter 7).** Cut bottleneck prefill ring traffic **2.67×** while staying bit-exact, extended zero-spill `PF_ATTN_V2` (`cp.async`, `ldmatrix`, `hi+lo` `P@V`) to `GQA = 6`, and routed prefill router logits through cuBLAS BF16 TC. Prefill surged to `1,216–1,325 tok/s`.
 - **Calibrated adaptive speculation (iter 8).** Enabled `GR8_S2_ADAPT=1` with a cost curve measured directly on our 4× Spark cluster (`GR8_INK2_S2_COST=35.5,5.13,6.5,1.0,0.0,0.0`), boosting prose `30.8 → 35.4 tok/s`.
 - **Balanced 2×/2× bidirectional TP=4 ring relay + 90 KiB `attn_res_fast` (iter 9).** Even ranks relay CW (`Port 0 → 1`) and odd ranks relay CCW (`Port 1 → 0`), balancing all 8 directed RoCE links from `3×/1×` to exact `2×/2×` (**1.5×** effective ring bandwidth). Raised `k_ink2_attn_res_fast` dynamic SMEM cap to `90,112 B` for layers 36–47 (`D = 8, 9`) and skipped redundant Split-K reductions on fused QKV (`tiles >= 192`). Code decode jumped `53.9 → 59.4 tok/s`.
-- **TP=4 CUDA graphs + device greedy trunk argmax + fused router Split-K reduce-pick (iter 11).** Lifted `gr8`'s `TP=1`-only CUDA graph gate using a device-resident fabric step counter and parity-keyed graph cache, and added device-side greedy trunk argmax (16-byte RDMA exchange, zero host sync). Code jumped to `61.2 tok/s`, counting to `95.1 tok/s`.
+- **TP=4 CUDA graphs + device greedy trunk argmax + fused router Split-K reduce-pick (iter 11).** Lifted [gr8](https://github.com/kindlingai/gr8)'s `TP=1`-only CUDA graph gate using a device-resident fabric step counter and parity-keyed graph cache, and added device-side greedy trunk argmax (16-byte RDMA exchange, zero host sync). Code jumped to `61.2 tok/s`, counting to `95.1 tok/s`.
 - **Single-stream `SESS=1, CAP=1048576, --prefill 4096` (iter 12–13c).** Dedicated the entire KV pool to one full 1M BF16 stream (`1,048,562` tokens, `2.6–3.1 GiB` free at boot, `1.3–2.1 GiB` free post-benchmark with zero OOMs) and raised prefill chunk size to `4,096` (`8k: 1,336`, `32k: 1,398`, `128k: 1,256 tok/s`).
 - **2-bit block-32 proxy screen + exact native BF16 top-128 rescore for greedy trunk `lm_head` (iter 13c).** Inspired by [Basalt](https://github.com/jesdga95/basalt)'s `head_proxy.cuh`: screens each rank's `50,304` vocab rows with a `69.1 MiB` 2-bit proxy (chunked at `MAX_M = 4` to stay at 2 CTAs/SM with zero register spills), selects top-128 candidates via deterministic 2048-bin histogram, and rescores all 128 in **100% exact native BF16** directly into `f.send`. Microbenchmarked **2.5×–4.8× faster** (`2.56–4.02 ms → 0.53–1.42 ms`) with 5/5 exact greedy parity; requests asking for `logprobs` or `temp > 0` bypass cleanly to full-vocab BF16.
 
@@ -103,7 +103,7 @@ cd inkling-small-4x-spark
 ./scripts/build.sh
 ```
 
-That clones upstream `kindlingai/gr8` at `f23ab48`, applies `patches/0001`–`0010`, compiles `g6m4_ink2` (`MODEL=ink2`), and writes `out/g6m4_ink2` and `out/options.py`. Copy `out/`, `compose.yaml`, and `.env` (from `.env.example`) to all four Sparks:
+That clones upstream [kindlingai/gr8](https://github.com/kindlingai/gr8) at `f23ab48`, applies `patches/0001`–`0010`, compiles `g6m4_ink2` (`MODEL=ink2`), and writes `out/g6m4_ink2` and `out/options.py`. Copy `out/`, `compose.yaml`, and `.env` (from `.env.example`) to all four Sparks:
 
 ```bash
 GR8_MODEL=ink2
