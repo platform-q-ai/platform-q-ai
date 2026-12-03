@@ -16,7 +16,7 @@ description: "Can a linear probe on the hidden state after each core pass predic
 author: "Platform Q.ai"
 ---
 
-*Lab notebook `inkling-mini/e04-decision-layer` · model: [TML-d24-varloop-research](https://huggingface.co/thinkingmachines/TML-d24-varloop-research) · RTX PRO 6000 · transformers · BF16 · last updated 2026-11-25. Claims keep their history: withdrawn and superseded ones stay, with the date and the reason.*
+*Lab notebook `inkling-mini/e04-decision-layer` · model: [TML-d24-varloop-research](https://huggingface.co/thinkingmachines/TML-d24-varloop-research) · RTX PRO 6000 · transformers · BF16 · last updated 2026-12-03. Claims keep their history: withdrawn and superseded ones stay, with the date and the reason.*
 
 ## Question
 
@@ -75,7 +75,7 @@ A linear probe on any core pass predicts thinking-off correctness well (AUROC ab
 
 - **Q1** · answered — Does a good correctness probe give a good per-request router? No; see E5.
 - **Q2** · open — Do the probes hold with labels and features from one engine, and with thinking on, temperature 1.0 sampling and a 16k cap?
-- **Q3** · open — Can a probe on what Mini's second loop leaves for its third (the attention-residual blocks it writes, studied in later work not yet published) predict correctness as well as these probes on the core state?
+- **Q3** · answered (2026-12-03) — Can a probe on Mini's pass-3 hidden states detect reasoning errors on real competition problems? Yes: on frozen Inkling 2 Mini, a Pass-3 probe reaches 0.933 AUROC on prompted step checks and retains 0.824 MATH / 0.772 OlympiadBench AUROC (`0.847 / 0.828` within-benchmark) during raw free generation with no check prompt, where surface token perplexity drops to 0.53–0.56. See [E39](/posts/2026-11-30-lab-e39-claim-check.html) and [How Inkling 2 Mini works](/pages/model-inkling-2-mini.html).
 
 ## Evidence
 

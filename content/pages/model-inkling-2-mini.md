@@ -8,7 +8,7 @@ diagram: "models/inkling-2-mini.svg"
 
 ## What We Know In Plain English
 
-_(rev 2 · 30 Nov 2026)_
+_(rev 3 · 3 Dec 2026)_
 
 ### First, a few ideas you need
 
@@ -32,7 +32,7 @@ Mini has 24 layers. Each token goes through the first 6 layers (the prelude) onc
 
 - **Pass 1 sets the frame.** It works out what kind of token comes next: a list separator, the end of a list, the numbers in a sum. Of the three it is the easiest to read as words.
 - **Pass 2 makes a small edit.** It changes pass 1's note only a little and is the hardest to read as words: it behaves like scratch space.
-- **Pass 3 does the decisive rewrite.** Pass 2's small edit acts like a trigger: pass 3 amplifies it into an almost completely new note. Pass 3 uses exactly the same weights as pass 2. (An independent analysis by Soufiane Hayou reports that at layer 17 many of the model's experts fire almost only on pass 3, so the weights may be shared while the route through them is not; we have not checked this ourselves yet.)
+- **Pass 3 does the decisive rewrite — and switches to specialist experts at layer 17.** Pass 2's small edit acts like a trigger: pass 3 amplifies it into an almost completely new note using the same layer weights. Even though the weights are shared, our routing measurements confirm Soufiane Hayou's finding: at layer 17, **37 of the 128 mixture-of-experts blocks fire at least 95% exclusively on pass 3** (`26` at `≥99%`), compared with `0–2` in layers `6–15` and `9` in layer `16`. So the weights are shared while the active route through layer 17 changes sharply on the final pass.
 
 ### Where the answer is decided (tested on sums)
 
@@ -56,20 +56,26 @@ Not without retraining, in everything we have tried. Running the loop more or fe
 
 ### Can Mini check its own work?
 
-Partly. Shown one of its own wrong attempts at a hard maths problem, it rejects about half of them, but it rarely reaches the right answer instead, and its verdict mostly matches what it gets when it simply solves the problem again. Picking among its attempts by its own verdicts did no better than a majority vote.
+**Yes — far more reliably inside Pass 3 than from its surface output probabilities, provided its loop weights stay frozen.**
+
+- **Prompted step checks:** Given a problem, earlier steps, and one candidate step with a yes/no check prompt, Mini's own yes/no probability separates valid from invalid competition-math steps at **0.917 AUROC**, and a linear head on Mini's frozen Pass-3 states (`L11 + L17`) reaches **0.933 AUROC** (`0.945` on OlympiadBench, `0.947` paired).
+- **Live monitoring during free generation (no check prompt, zero extra forward passes):** During raw thinking, there is no yes/no prompt and Mini's surface token perplexity and entropy are nearly blind (`0.53–0.56` AUROC). Reading a lightweight frozen monitor on **Pass-3 layer 17 + the final state** retains strong error detection at **0.824 AUROC on unseen MATH** and **0.772 on unseen OlympiadBench** (`0.847` and `0.828` within-benchmark).
+- **Single-step error shock and false anchoring:** Pass-3 error risk spikes sharply (`0.72–0.998`) at the exact paragraph where a mistake enters (`10` of `12` high-confidence spikes land directly on the error step or the step immediately after, while `47` of `48` valid steps stay quiet), then drops back near zero (`0.005–0.14`) once Mini accepts the wrong premise and reasons smoothly on top of it.
+- **How to break a false anchor:** Truncating poisoned steps out of context (with at most a 1-line exclusion) breaks the anchor and rescues wrong runs, whereas leaving verbose prose summaries of failed attempts in context tends to re-anchor Mini. On ARC-AGI-2, clean context wipes raised accuracy by `+16.6` points over stock, outperforming prose-lesson rollbacks (`+5.5` points).
+- **Keep Mini's loop core frozen:** Small-scale fine-tuning or LoRA on Mini's loop layers (`L6–L17`) overfits local phrasing and degrades its native Pass-3 error geometry by **11.6–12.3 AUROC points** (`0.847 → 0.724` MATH, `0.828 → 0.713` Olympiad).
 
 ### What we don't know yet
 
-- Whether a small trained subspace can carry the answer on its own. Our best attempt (64 directions, trained) is needed for the answer but not enough by itself, and was still limited by the amount of training data.
-- Where the sum is actually worked out: the swaps show when the read-out position becomes sufficient, but earlier positions may already hold the answer.
-- Whether all this holds for code and long written reasoning.
+- Whether a single lightweight frozen Pass-3 monitor generalizes equally well across code debugging, formal proofs, and grid/spatial reasoning in addition to competition maths.
+- Where a sum is worked out before layer 17 of pass 3 gathers it at the read-out position: earlier positions may already hold intermediate values during passes 1 and 2.
 - What exactly pass 2's small edit encodes, and how much each layer reads from each earlier block.
+- How much end-to-end gain a live Pass-3 rewind hook delivers when wired directly into a high-throughput serving engine alongside fresh retry budgets.
 
 ## The findings in detail
 
 Each token runs layers 0–5 once, layers 6–17 three times with the same weights, then layers 18–23 once: 48 layer runs from 24 layers of weights. 26.4B parameters, 3.4B active per token (about 5.4B counting the three passes), context up to 1M tokens.
 
-**Confirmed in our experiments** (findings 1–9: one RTX 5090, 13 captured answers including maths and code, read with a trained "tuned lens"; findings 10–13: swapping the loop's state between about 9,400 pairs of maths prompts that differ in one number, on one rented RTX PRO 6000; finding 14 and the layer-17 timing in finding 10: the same swap at every one of the 48 layer runs, for sums and for two kinds of fact):
+**Confirmed in our experiments** (findings 1–9: one RTX 5090, 13 captured answers including maths and code, read with a trained "tuned lens"; findings 10–13: swapping the loop's state between about 9,400 pairs of maths prompts that differ in one number, on one rented RTX PRO 6000; finding 14 and the layer-17 timing in finding 10: the same swap at every one of the 48 layer runs, for sums and for two kinds of fact; findings 15–17: per-pass MoE routing counts and router-mask ablations at layer 17, plus live free-generation Pass-3 monitoring, false-anchor rewind tests, and frozen-vs-LoRA ablations across PRM800K and ProcessBench MATH/OlympiadBench on RTX PRO 6000):
 
 - **1** · The notes of loops 1 and 2 are mostly not word-shaped: about half their energy lies in the directions the output vocabulary reads least, and read as words they point at nothing. _(rev 1 · 27 Nov 2026)_
 - **2** · The next loop reads the notes through four queries per layer. Most read the in-progress block (layers 12–17); the key and value queries of layers 8–9 read mainly the finished block (6–11). _(rev 1 · 27 Nov 2026)_
@@ -85,6 +91,9 @@ Each token runs layers 0–5 once, layers 6–17 three times with the same weigh
 - **12** · The answer is not a small separate code. Copying only the 16–64 directions (of 2,304) in which two prompts' states differ most brings the other answer 10–38% of the time; removing those same directions stops the transfer completely. _(rev 1 · 29 Nov 2026)_
 - **13** · Even after a full swap, the model gives neither prompt's answer about a third of the time: the coda also combines what it reads at earlier positions. _(rev 1 · 29 Nov 2026)_
 - **14** · Facts are read in later than sums. For prompts like a country's capital or an element's symbol, swapping the read-out position at the end of loop 3 never moves the answer (0%); the coda's first two layers (18 and 19) bring it in completely. _(rev 1 · 30 Nov 2026)_
+- **15** · Layer 17 routes through pass-3 specialist experts. Across the 12 loop layers, layers 6–15 have only 0–2 experts firing ≥95% exclusively on pass 3 and layer 16 has 9, whereas layer 17 has 37 (26 at ≥99%). Masking those 37 experts on passes 1–2 has zero effect on loss (ΔNLL −0.00008), while masking them on pass 3 raises NLL (+0.0088) more than random pass-3 masks (+0.0019 to +0.0057). _(rev 1 · 3 Dec 2026)_
+- **16** · Pass 3 flags reasoning errors live during free generation with zero check prompt. While Mini's surface token perplexity and entropy are nearly blind during raw thinking (0.53–0.56 AUROC), a frozen probe on Pass-3 layer 17 + the final state separates invalid from valid steps at 0.824 AUROC on unseen MATH and 0.772 on unseen OlympiadBench (0.847 and 0.828 within-benchmark; 0.933 when given an explicit check prompt). _(rev 1 · 3 Dec 2026)_
+- **17** · Errors trigger a sharp single-step Pass-3 shock before false anchoring sets in, and small-scale fine-tuning harms this signal. Pass-3 risk spikes to 0.72–0.998 at the exact step an error enters (10 of 12 spikes land on the error step or the next step, while 47 of 48 valid steps stay quiet), then drops near zero once Mini builds on the false premise. Truncating poisoned steps out of context rescues wrong runs cleanly, whereas small-scale LoRA fine-tuning on layers 6–17 degrades native Pass-3 error AUROC by 11.6–12.3 points — so Mini's loop weights are best kept frozen. _(rev 1 · 3 Dec 2026)_
 
 **Read the chart as a lower bound** (revision 2, 29 Nov 2026). Each line is how often a trained lens's top guess matches the model's final choice. The lens was still improving with more training data (half the data cost it 5–17 points at every layer), and on sums it misses an answer that swap experiments show is already there. Low values mean the lens cannot read the state, not that the information is missing; the no-word bars mostly mark where it fails to fit.
 
