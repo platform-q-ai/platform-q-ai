@@ -32,9 +32,37 @@ At a high level, the engine treats hard problem solving the way a strong enginee
 
 ## The five reasoning branch strategies: pros, cons, and best uses
 
-No single way of thinking is best for every problem. A formula-driven approach shines on combinatorics and chokes on messy business rules; a constraint solver dominates scheduling and stalls on open-ended design. The engine draws from **five distinct strategies** so each branch's strengths cover another branch's blind spots:
+No single way of thinking is best for every problem. A formula-driven approach shines on combinatorics and chokes on messy business rules; a constraint solver dominates scheduling and stalls on open-ended design. The engine draws from **five distinct strategies** so each branch's strengths cover another branch's blind spots.
 
-<div class="table-wrap"><table><thead><tr><th>strategy</th><th>how it thinks</th><th>best domains</th><th>pros</th><th>cons</th></tr></thead><tbody><tr><td><b>Symbolic Math</b><br><code>symbolic_math</code></td><td>Derives exact equations, closed-form formulas, recurrences, and exact rational/algebraic invariants.</td><td>Olympiad math, probability, combinatorics, pricing &amp; financial models, physics, scaling laws.</td><td>Zero floating-point drift; scales effortlessly to huge inputs; generalizes cleanly beyond small examples.</td><td>Can over-complicate messy discrete or irregular rules; may stall searching for an elegant formula where none exists.</td></tr><tr><td><b>Constraint Solver</b><br><code>constraint_solver</code></td><td>Translates every rule into formal constraints and lets an exact solver (such as Z3 or systematic backtracking) search for a valid assignment.</td><td>Scheduling &amp; rostering, resource allocation, compliance rules, formal verification, logic &amp; spatial puzzles.</td><td>Mathematically guarantees every encoded rule holds simultaneously; unbeatable when many interacting rules must be satisfied at once.</td><td>Only as accurate as the rules encoded (one mis-specified constraint yields no solution or the wrong one); can struggle on huge unconstrained spaces.</td></tr><tr><td><b>Algorithmic Direct</b><br><code>algorithmic_direct</code></td><td>Designs a clean, structured algorithm (graphs, dynamic programming, geometry, state machines) and implements it directly.</td><td>Software engineering, competitive programming, data transformations, routing, compiler/parser logic.</td><td>Produces readable, reusable, fast solutions; natural fit for code deliverables and structured multi-step problems.</td><td>Vulnerable to subtle off-by-one, boundary, or corner-case bugs unless cross-checked against an independent oracle.</td></tr><tr><td><b>Brute-Force Simulation</b><br><code>brute_force_simulation</code></td><td>Enumerates small cases exhaustively, runs step-by-step simulations, or uses Monte Carlo sampling without clever shortcuts.</td><td>Edge-case validation, probabilistic systems, game/queue dynamics, small-scale ground-truth checking.</td><td>Extremely hard to fool; exposes hidden edge cases and disproves "clever" but flawed formulas immediately.</td><td>Hits combinatorial walls on large inputs; can miss an underlying general structure if it only searches locally.</td></tr><tr><td><b>First-Principles Analytical</b><br><code>first_principles_analytical</code></td><td>Breaks a problem down conceptually from fundamentals, performs explicit case analysis, and stress-tests assumptions.</td><td>Architecture trade-offs, technical strategy, ambiguous specifications, policy/risk analysis, hybrid reasoning.</td><td>Handles nuance, incomplete specs, and qualitative trade-offs where pure code cannot capture the whole picture.</td><td>Less reliable when heavy calculation or large-scale enumeration is required — best paired with executable branches on hybrid tasks.</td></tr></tbody></table></div>
+### 1. Symbolic Math (`symbolic_math`)
+Derives exact equations, closed-form formulas, recurrence relations, and exact rational or algebraic invariants.
+- **Best for:** Olympiad math, probability, combinatorics, pricing & financial models, physics, and scaling laws.
+- **Pros:** Zero floating-point drift; scales effortlessly to huge inputs; generalizes cleanly beyond small examples.
+- **Cons:** Can over-complicate messy discrete or irregular rules, and may stall searching for an elegant closed form where none exists.
+
+### 2. Constraint Solver (`constraint_solver`)
+Translates every rule into formal constraints and lets an exact solver (such as Z3 or systematic backtracking) search for a valid assignment.
+- **Best for:** Scheduling & rostering, resource allocation, compliance rules, formal verification, and logic or spatial puzzles.
+- **Pros:** Mathematically guarantees every encoded rule holds simultaneously; unbeatable when many interacting constraints must be satisfied at once.
+- **Cons:** Only as faithful as the rules encoded (one mis-specified constraint yields no solution or the wrong one), and can slow down on huge unconstrained search spaces.
+
+### 3. Algorithmic Direct (`algorithmic_direct`)
+Designs a clean, structured algorithm — graphs, dynamic programming, geometry, or state machines — and implements it step by step.
+- **Best for:** Software engineering, competitive programming, data transformations, routing, and parser or state-machine logic.
+- **Pros:** Produces readable, fast, reusable code; the natural fit for software deliverables and structured multi-step problems.
+- **Cons:** Vulnerable to subtle off-by-one, boundary, or corner-case bugs unless cross-checked against an independent oracle.
+
+### 4. Brute-Force Simulation (`brute_force_simulation`)
+Enumerates small cases exhaustively, runs step-by-step simulations, or uses Monte Carlo sampling without relying on clever shortcuts.
+- **Best for:** Edge-case validation, probabilistic systems, queue/game dynamics, and ground-truth checking on small inputs.
+- **Pros:** Extremely hard to fool; exposes hidden corner cases and immediately disproves "clever" but flawed formulas.
+- **Cons:** Hits combinatorial limits on large inputs and can miss an underlying general structure if it only inspects local cases.
+
+### 5. First-Principles Analytical (`first_principles_analytical`)
+Breaks a problem down conceptually from fundamentals, performs explicit case analysis, and stress-tests assumptions.
+- **Best for:** Architecture trade-offs, technical strategy, ambiguous specifications, policy/risk analysis, and hybrid problems.
+- **Pros:** Handles nuance, incomplete specs, and qualitative trade-offs where pure code cannot capture the full picture.
+- **Cons:** Less reliable when heavy calculation or large-scale enumeration is required — best paired with executable branches on hybrid tasks.
 
 **Why running four in parallel beats picking one:** In practice, the strategies act as natural error-correcting checks on each other. When `algorithmic_direct` writes a fast dynamic program with a subtle boundary bug, `brute_force_simulation` catches the mismatch on small cases. When `brute_force_simulation` runs out of steam on a large input, `symbolic_math` or `constraint_solver` finishes cleanly — and when two fast branches share the same tempting shortcut, a slower, deeper branch can still surface the exact solution for the Stage-3 code auditor to verify.
 
