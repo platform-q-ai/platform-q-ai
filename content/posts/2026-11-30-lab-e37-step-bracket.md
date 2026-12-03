@@ -16,7 +16,7 @@ description: "When Mini gets a hard math problem wrong, is there one identifiabl
 author: "Platform Q.ai"
 ---
 
-*Lab notebook `inkling-mini/e37-step-bracket` · model: [Inkling 2 Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) · RTX PRO 6000 · vLLM · FP8 KV cache · last updated 2026-11-30. Claims keep their history: withdrawn and superseded ones stay, with the date and the reason.*
+*Lab notebook `inkling-mini/e37-step-bracket` · model: [Inkling 2 Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) · RTX PRO 6000 · vLLM · FP8 KV cache · last updated 2026-12-03. Claims keep their history: withdrawn and superseded ones stay, with the date and the reason.*
 
 ## Question
 
@@ -71,7 +71,7 @@ Blind readers can find where an error in a wrong trace becomes visible: 16 of 19
 
 - **Q1** · answered — Does the bracket test show local losses on p06 and p08? No (F6). *(depends on H2)*
 - **Q2** · open — Is the long-trace failure on p09 a single step at all, or a drift that no one-claim repair can fix? *(depends on F5, F7)*
-- **Q3** · open — Mini runs its middle layers (6-17) three times over, in three passes. A published analysis by Soufiane Hayou reports that about 30 of the 128 experts in layer 17 fire only on the third pass. Do those experts carry the final refinement, and do the tokens of a slip route differently there? Per-pass routing counts on our traces, and masking those experts in the router against random-expert and wrong-pass controls, would test it.
+- **Q3** · answered (2026-12-03) — Mini runs its middle layers (6-17) three times over, in three passes. A published analysis by Soufiane Hayou reports that about 30 of the 128 experts in layer 17 fire only on the third pass. Confirmed in our per-pass routing and ablation study (E38): layer 17 has 37 experts firing ≥95% exclusively on pass 3 (26 at ≥99%), versus 0–2 in layers 6–15 and 9 in layer 16. Masking those 37 experts on passes 1–2 has zero effect on NLL (−0.00008), while masking them on pass 3 raises NLL (+0.0088) more than random pass-3 masks (+0.0019 to +0.0057). See [How Inkling 2 Mini works](/pages/model-inkling-2-mini.html).
 
 ## Evidence
 
