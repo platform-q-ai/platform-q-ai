@@ -83,50 +83,53 @@
   </g>
 
   <!-- Connector 1 -> 2 (fan-out) -->
-  <path class="conn" d="M 260 366 L 278 366 L 278 236 L 294 236" marker-end="url(#arrow)"/>
-  <path class="conn" d="M 278 366 L 278 322 L 294 322" marker-end="url(#arrow)"/>
-  <path class="conn" d="M 278 366 L 278 408 L 294 408" marker-end="url(#arrow)"/>
-  <path class="conn" d="M 278 366 L 278 494 L 294 494" marker-end="url(#arrow)"/>
+  <path class="conn" d="M 260 368 L 278 368 L 278 228 L 294 228" marker-end="url(#arrow)"/>
+  <path class="conn" d="M 278 368 L 278 298 L 294 298" marker-end="url(#arrow)"/>
+  <path class="conn" d="M 278 368 L 278 368 L 294 368" marker-end="url(#arrow)"/>
+  <path class="conn" d="M 278 368 L 278 438 L 294 438" marker-end="url(#arrow)"/>
+  <path class="conn" d="M 278 368 L 278 508 L 294 508" marker-end="url(#arrow)"/>
 
   <!-- STAGE 2: Parallel Branches -->
   <g>
     <rect class="card" x="296" y="148" width="348" height="458" rx="10"/>
     <rect class="pill-accent" x="312" y="166" width="76" height="22" rx="4"/>
     <text class="on-accent mono" x="350" y="181" font-size="11" font-weight="600" text-anchor="middle">STAGE 2</text>
-    <text class="t" x="398" y="183" font-size="17" font-weight="600">4× Isolated Branches</text>
+    <text class="t" x="398" y="183" font-size="16.5" font-weight="600">Parallel Strategy Pool</text>
 
-    <!-- Branch 1 -->
-    <rect class="pill" x="312" y="198" width="316" height="74" rx="7"/>
-    <rect class="accent" x="312" y="198" width="5" height="74" rx="2"/>
-    <text class="t mono" x="328" y="220" font-size="12.5" font-weight="600">Symbolic &amp; Analytical</text>
-    <text class="m" x="328" y="240" font-size="11.5">Exact formulas or first-principles analysis</text>
-    <text class="m" x="328" y="259" font-size="11">Independent context · zero shared bias</text>
+    <!-- Strategy 1: First-Principles Analytical -->
+    <rect class="pill" x="312" y="198" width="316" height="60" rx="7"/>
+    <rect class="accent" x="312" y="198" width="5" height="60" rx="2"/>
+    <text class="t mono" x="328" y="220" font-size="12.5" font-weight="600">First-Principles Analytical</text>
+    <text class="m" x="328" y="241" font-size="11.5">Assumptions, trade-offs &amp; case analysis</text>
 
-    <!-- Branch 2 -->
-    <rect class="pill" x="312" y="284" width="316" height="74" rx="7"/>
-    <rect class="accent" x="312" y="284" width="5" height="74" rx="2"/>
-    <text class="t mono" x="328" y="306" font-size="12.5" font-weight="600">Constraint Solver</text>
-    <text class="m" x="328" y="326" font-size="11.5">Enforces every rule &amp; limit simultaneously</text>
-    <text class="m" x="328" y="345" font-size="11">Independent context · formal rule check</text>
+    <!-- Strategy 2: Symbolic Math -->
+    <rect class="pill" x="312" y="268" width="316" height="60" rx="7"/>
+    <rect class="accent" x="312" y="268" width="5" height="60" rx="2"/>
+    <text class="t mono" x="328" y="290" font-size="12.5" font-weight="600">Symbolic Math</text>
+    <text class="m" x="328" y="311" font-size="11.5">Exact equations, ratios &amp; closed forms</text>
 
-    <!-- Branch 3 -->
-    <rect class="pill" x="312" y="370" width="316" height="74" rx="7"/>
-    <rect class="accent" x="312" y="370" width="5" height="74" rx="2"/>
-    <text class="t mono" x="328" y="392" font-size="12.5" font-weight="600">Brute-Force Simulation</text>
-    <text class="m" x="328" y="412" font-size="11.5">Stress-tests scenarios &amp; catches loopholes</text>
-    <text class="m" x="328" y="431" font-size="11">Independent context · empirical oracle</text>
+    <!-- Strategy 3: Constraint Solver -->
+    <rect class="pill" x="312" y="338" width="316" height="60" rx="7"/>
+    <rect class="accent" x="312" y="338" width="5" height="60" rx="2"/>
+    <text class="t mono" x="328" y="360" font-size="12.5" font-weight="600">Constraint Solver</text>
+    <text class="m" x="328" y="381" font-size="11.5">Enforces every rule &amp; limit simultaneously</text>
 
-    <!-- Branch 4 -->
-    <rect class="pill" x="312" y="456" width="316" height="74" rx="7"/>
-    <rect class="accent" x="312" y="456" width="5" height="74" rx="2"/>
-    <text class="t mono" x="328" y="478" font-size="12.5" font-weight="600">Algorithmic Direct</text>
-    <text class="m" x="328" y="498" font-size="11.5">Step-by-step procedures &amp; workflows</text>
-    <text class="m" x="328" y="517" font-size="11">Independent context · reusable logic</text>
+    <!-- Strategy 4: Algorithmic Direct -->
+    <rect class="pill" x="312" y="408" width="316" height="60" rx="7"/>
+    <rect class="accent" x="312" y="408" width="5" height="60" rx="2"/>
+    <text class="t mono" x="328" y="430" font-size="12.5" font-weight="600">Algorithmic Direct</text>
+    <text class="m" x="328" y="451" font-size="11.5">Step-by-step procedures &amp; workflows</text>
+
+    <!-- Strategy 5: Brute-Force Simulation -->
+    <rect class="pill" x="312" y="478" width="316" height="60" rx="7"/>
+    <rect class="accent" x="312" y="478" width="5" height="60" rx="2"/>
+    <text class="t mono" x="328" y="500" font-size="12.5" font-weight="600">Brute-Force Simulation</text>
+    <text class="m" x="328" y="521" font-size="11.5">Stress-tests scenarios &amp; catches loopholes</text>
 
     <!-- Shared worker safeguards bar -->
-    <rect class="card-strong" x="312" y="542" width="316" height="48" rx="6"/>
-    <text class="t mono" x="324" y="562" font-size="11" font-weight="600">Isolated sandbox · executable proofs</text>
-    <text class="m" x="324" y="580" font-size="11.5">No groupthink · adaptive thinking depth</text>
+    <rect class="card-strong" x="312" y="548" width="316" height="44" rx="6"/>
+    <text class="t mono" x="324" y="567" font-size="11" font-weight="600">Runs 4 isolated branches · private sandboxes</text>
+    <text class="m" x="324" y="584" font-size="11">Zero shared bias · adaptive thinking depth</text>
   </g>
 
   <!-- Connector 2 -> Gate -->
